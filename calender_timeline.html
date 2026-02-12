@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>倉庫機材管理UI（カレンダー俯瞰・30分刻み）</title>
+<style>
+  body { margin:0; font-family: system-ui, sans-serif; background:#0f172a; color:#e5e7eb; }
+  header { padding:10px 12px; font-weight:600; background:#020617; position:sticky; top:0; z-index:2; }
+  .wrap { display:flex; height:calc(100vh - 44px); }
+
+  .timeline-area { flex:1; overflow:auto; background:#020617; }
+  .side { width:320px; max-width:45vw; border-left:1px solid #1f2937; padding:10px; background:#020617; }
+
+  .grid {
+    display:grid;
+    grid-template-columns: 220px repeat(48, 80px);
+    align-items:stretch;
+  }
+
+  .cell {
+    border-right:1px solid #1f2937;
+    border-bottom:1px solid #1f2937;
+    padding:4px;
+    font-size:11px;
+  }
+
+  .head-sticky { position:sticky; top:0; background:#020617; z-index:1; }
+  .left-sticky { position:sticky; left:0; background:#020617; z-index:1; }
+
+  .time-head { text-align:center; white-space:nowrap; }
+
+  .row-title { font-size:13px; }
+
+  .bar {
+    height:22px;
+    border-radius:4px;
+    cursor:pointer;
+  }
+
+  .bar.a { background:#22c55e; }
+  .bar.b { background:#3b82f6; }
+  .bar.c { background:#f59e0b; }
+
+  .bar-wrap {
+    grid-column: 1 / -1;
+    display:grid;
+    grid-template-columns: 220px repeat(48, 80px);
+    pointer-events:none;
+  }
+
+  .bar-item {
+    pointer-events:auto;
+    margin:2px 2px;
+  }
+
+  .check h3 { margin:6px 0; font-size:14px; }
+  .check label { display:block; margin:6px 0; font-size:13px; }
+
+  @media (max-width: 640px){
+    .side { position:fixed; right:0; top:44px; bottom:0; width:80vw; }
+  }
+</style>
+</head>
+<body>
+<header>案件タイムライン（24時間・30分刻み）</header>
+
+<div class="wrap">
+  <div class="timeline-area">
+    <div id="grid" class="grid"></div>
+    <div id="bars" class="bar-wrap"></div>
+  </div>
+
+  <aside class="side">
+    <div id="checklist" class="check">
+      <h3>案件を選択してください</h3>
+      <div>準備状況がここに表示されます（ダミー）</div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const grid = document.getElementById('grid');
+const bars = document.getElementById('bars');
+
+// 時間ヘッダ（0:00〜23:30、30分刻み = 48列）
+function pad(n){ return n.toString().padStart(2,'0'); }
+grid.appendChild(makeCell('案件', 'cell head-sticky left-sticky time-head'));
+
+for(let i=0;i<48;i++){
+  const h = Math.floor(i/2);
+  const m = (i%2)*30;
+  const label = `${pad(h)}:${pad(m)}`;
+  grid.appendChild(makeCell(label, 'cell head-sticky time-head'));
+}
+
+// ダミー案件行
+const projects = [
+  {name:'ホールA 音響', row:0},
+  {name:'配信案件B', row:1},
+  {name:'会議室C 映像', row:2},
+  {name:'外部現場D', row:3}
+];
+
+projects.forEach(p=>{
+  grid.appendChild(makeCell(p.name, 'cell left-sticky row-title'));
+  for(let i=0;i<48;i++){
+    grid.appendChild(makeCell('', 'cell'));
+  }
+});
+
+// ダミーのバー（開始列と長さは30分単位）
+const items = [
+  {projectIndex:0, start:4, length:6, cls:'a', title:'ホールA 音響'},
+  {projectIndex:1, start:10, length:10, cls:'b', title:'配信案件B'},
+  {projectIndex:2, start:20, length:8, cls:'c', title:'会議室C 映像'},
+  {projectIndex:3, start:30, length:12, cls:'a', title:'外部現場D'}
+];
+
+// バー描画
+// 先頭行（時間ヘッダ）の次から案件行が始まるため +1
+items.forEach(it=>{
+  const div = document.createElement('div');
+  div.className = 'bar-item';
+  div.style.gridColumn = `${2 + it.start} / span ${it.length}`;
+  div.style.gridRow = `${2 + it.projectIndex}`;
+  const bar = document.createElement('div');
+  bar.className = `bar ${it.cls}`;
+  bar.textContent = it.title;
+  bar.onclick = ()=> openChecklist(it.title);
+  div.appendChild(bar);
+  bars.appendChild(div);
+});
+
+function makeCell(text, cls){
+  const d = document.createElement('div');
+  d.className = cls;
+  d.textContent = text;
+  return d;
+}
+
+function openChecklist(title){
+  const el = document.getElementById('checklist');
+  el.innerHTML = `
+    <h3>${title}</h3>
+    <label><input type="checkbox"> 機材ピック完了</label>
+    <label><input type="checkbox"> バッテリー充電</label>
+    <label><input type="checkbox"> ケーブル確認</label>
+    <label><input type="checkbox"> 積み込み準備</label>
+  `;
+}
+</script>
+</body>
+</html>
